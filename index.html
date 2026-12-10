@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ Feedback – bản demo</title>
+<meta name="description" content="Bản demo công cụ gom ảnh feedback khách hàng: sale gửi ảnh vào nhóm Zalo, gọi bot để lưu theo sản phẩm, sau đó cả đội tra cứu và tải ảnh theo tên sản phẩm.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sổ tay nội bộ của đội sale – ấm, gọn, dễ dùng
+   IDEA: cuốn album ảnh khách gửi, xếp theo sản phẩm và ngày
+   PICTURE: lưới ảnh feedback + khung chat nhóm Zalo nơi bot nhận ảnh
+   COLOUR and TYPE: xanh lá vườn, nền giấy ngà, xanh Zalo cho khung chat; Lora cho tiêu đề, Be Vietnam Pro cho chữ
+   LAYOUT: cột 1080px, 3 tab: Tra feedback · Nhóm Zalo (bot) · Cách hoạt động */
+:root{--bg:#f3f4ef;--card:#fff;--ink:#1d2a22;--mute:#64706a;--line:#dfe3dc;--pri:#2f6b45;--pri2:#e4efe7;--zalo:#0068ff;--zalo2:#e8f1ff;--hot:#b42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.demo-bar{background:#fff4d6;color:#7a4b00;font-size:13px;padding:7px 16px;text-align:center}
+main{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
+h1{font-family:Lora,serif;font-size:clamp(30px,4vw,40px);margin:0;line-height:1.1}
+h1 span{color:var(--pri)}
+.sub{color:var(--mute);margin:4px 0 16px}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font:600 14px "Be Vietnam Pro",system-ui,sans-serif;color:var(--mute);cursor:pointer}
+.tab.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.tab .n{background:#fff3;border-radius:999px;padding:0 7px;margin-left:5px;font-size:12px}
+.view{display:none}.view.on{display:block}
+.search{display:flex;gap:8px}
+.search input{flex:1;font-size:16px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;outline:none}
+.search input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri2)}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:0 18px;min-height:46px;font:700 15px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
+.btn.o{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}
+.cats{margin:14px 0}
+.cat{display:grid;grid-template-columns:64px 1fr;gap:8px;margin:8px 0;align-items:start}
+.cat b{font-size:12.5px;color:var(--mute);letter-spacing:.04em;padding-top:7px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:500 13.5px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.chip i{font-style:normal;color:var(--mute);font-size:12px;margin-left:4px}.chip.on i{color:#cfe3d6}
+.res-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.res-h h2{font-family:Lora,serif;margin:0;font-size:24px}
+.day{color:var(--hot);font-size:13px;font-weight:600;margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ph{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;cursor:zoom-in;background:#e9ece6}
+.ph .m{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px;color:var(--mute);gap:6px}
+.ph a{color:var(--pri);font-weight:600;text-decoration:none}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:20px;color:var(--mute);background:#fafbf8}
+.empty h3{margin:0 0 4px;color:var(--ink);font-family:Lora,serif}
+/* ---- Zalo mô phỏng ---- */
+.zwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media(max-width:820px){.zwrap{grid-template-columns:1fr}}
+.zchat{background:#e2e8f0;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1}
+.zhead{background:var(--zalo);color:#fff;padding:10px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.zhead small{font-weight:400;opacity:.85}
+.zlog{height:440px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;display:flex;flex-direction:column;gap:3px}
+.msg .who{font-size:11.5px;color:#475569}
+.msg .bub{background:#fff;border-radius:12px;padding:8px 11px;font-size:14px;box-shadow:0 1px 1px #0001}
+.msg.me{align-self:flex-end;align-items:flex-end}.msg.me .bub{background:#d6e8ff}
+.msg.bot .bub{background:#ecfdf3;border:1px solid #b7e4c7}
+.msg .imgs{display:flex;gap:4px;flex-wrap:wrap}
+.msg .imgs img{width:92px;height:92px;object-fit:cover;border-radius:8px;border:1px solid #fff}
+.mention{color:var(--zalo);font-weight:600}
+.zin{display:flex;gap:6px;padding:10px;background:#fff;border-top:1px solid #cbd5e1;flex-wrap:wrap}
+.zin select,.zin input[type=text]{font-size:15px;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px}
+.zin input[type=text]{flex:1 1 200px}
+.zin .btn{min-height:40px;background:var(--zalo);font-size:14px}
+.zin .btn.o{background:#fff;color:var(--zalo);border:1.5px solid var(--zalo)}
+.side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px}
+.side h3{margin:0 0 6px;font-family:Lora,serif}
+.side ol{padding-left:18px;margin:6px 0}.side li{margin:4px 0}
+.side code{background:var(--zalo2);color:var(--zalo);padding:1px 6px;border-radius:5px;font-size:13px}
+.quick{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.quick button{text-align:left;border:1px solid var(--line);background:#f8faf7;border-radius:8px;padding:7px 10px;font:500 13px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
+/* ---- Cách hoạt động ---- */
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+@media(max-width:820px){.flow{grid-template-columns:1fr 1fr}}
+.st{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;position:relative}
+.st b{display:block;margin-bottom:3px}.st span{font-size:13.5px;color:var(--mute)}
+.st .k{display:inline-block;background:var(--pri2);color:var(--pri);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-bottom:6px}
+.st.z{border-color:#b6d4ff}.st.z .k{background:var(--zalo2);color:var(--zalo)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h3{margin:0 0 6px;font-family:Lora,serif}.box ul{margin:0;padding-left:18px}.box li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#fff4d6;color:#7a4b00;font-weight:600}
+/* lightbox */
+#lb{position:fixed;inset:0;background:#0b130ecc;display:none;align-items:center;justify-content:center;z-index:50;padding:20px;flex-direction:column;gap:10px}
+#lb.on{display:flex}#lb img{max-width:min(92vw,720px);max-height:78vh;border-radius:10px;background:#fff}
+#lb .bar{display:flex;gap:8px;color:#fff;font-size:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+#lb button,#lb a{background:#fff;color:var(--ink);border:0;border-radius:8px;padding:8px 14px;font:600 14px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;text-decoration:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2a22;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;display:none;z-index:60}
+</style>
+</head>
+<body>
+<div class="demo-bar">Bản demo – ảnh là hình minh họa do máy vẽ, không phải ảnh khách thật. Ảnh bạn tự thêm chỉ nằm trên trình duyệt của bạn.</div>
+<main>
+  <h1>Sổ Feedback <span>Vườn Hoa</span></h1>
+  <div class="sub">Gõ tên sản phẩm để xem và tải ảnh khách gửi về.</div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-v="tra">Tra feedback</button>
+    <button class="tab" data-v="zalo">Nhóm Zalo – gửi ảnh cho bot</button>
+    <button class="tab" data-v="flow">Cách hoạt động</button>
+  </div>
+
+  <section class="view on" id="v-tra">
+    <form class="search" id="sf"><input id="q" placeholder="Ví dụ: hoa ly, hồng sấy, bình vôi…" autocomplete="off"><button class="btn">Xem feedback</button></form>
+    <div class="cats" id="cats"></div>
+    <div id="res"><div class="empty"><h3>Chọn một sản phẩm để xem ảnh</h3>Ảnh xếp theo ngày khách gửi, mới nhất ở trên. Bấm vào ảnh để xem lớn hoặc tải về.</div></div>
+  </section>
+
+  <section class="view" id="v-zalo">
+    <div class="zwrap">
+      <div class="zchat">
+        <div class="zhead"><span>Nhóm Zalo · FB khách – Vườn Hoa</span><small>mô phỏng</small></div>
+        <div class="zlog" id="zlog"></div>
+        <div class="zin">
+          <select id="who"><option>Sale Hạnh</option><option>Sale Tú</option><option>Sale My</option></select>
+          <button class="btn o" type="button" id="addSample">＋ Ảnh mẫu</button>
+          <label class="btn o" style="display:inline-flex;align-items:center;cursor:pointer">＋ Ảnh từ máy<input type="file" id="file" accept="image/*" multiple hidden></label>
+          <input type="text" id="msg" placeholder="Gõ @bot + tên sản phẩm, VD: @bot hoa ly">
+          <button class="btn" type="button" id="send">Gửi</button>
+        </div>
+      </div>
+      <div class="side">
+        <h3>Sale dùng thế nào</h3>
+        <ol>
+          <li>Khách gửi ảnh feedback qua Zalo/Facebook.</li>
+          <li>Sale chuyển ảnh vào nhóm <b>FB khách</b>.</li>
+          <li>Gõ <code>@bot</code> + tên sản phẩm. VD: <code>@bot hồng sấy</code>.</li>
+          <li>Bot gom các ảnh vừa gửi, lưu vào đúng sản phẩm và ngày, rồi trả lời xác nhận.</li>
+          <li>Cả đội vào <b>Tra feedback</b> để xem, tải ảnh gửi khách mới.</li>
+        </ol>
+        <div class="quick" id="quick"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-flow">
+    <p style="max-width:70ch">Ảnh feedback là bằng chứng bán hàng tốt nhất, nhưng thường nằm rải rác trong điện thoại và các nhóm chat của từng sale. Công cụ gom ảnh về một chỗ, gắn đúng sản phẩm, để ai cũng tìm lại được trong vài giây.</p>
+    <div class="flow">
+      <div class="st"><span class="k">1</span><b>Khách gửi ảnh</b><span>qua Zalo, Facebook sau khi nhận hàng</span></div>
+      <div class="st z"><span class="k">2</span><b>Nhóm Zalo</b><span>sale chuyển ảnh vào nhóm chung</span></div>
+      <div class="st z"><span class="k">3</span><b>Gọi bot</b><span>"@bot + tên SP" → bot nhận diện sản phẩm, gom ảnh vừa gửi</span></div>
+      <div class="st"><span class="k">4</span><b>Kho ảnh</b><span>Google Drive: mỗi sản phẩm một thư mục, Sheet ghi chỉ mục (ngày, sale, sản phẩm)</span></div>
+      <div class="st"><span class="k">5</span><b>Tra cứu</b><span>web app: chọn sản phẩm → xem theo ngày, tải từng ảnh hoặc cả bộ .zip</span></div>
+    </div>
+    <div class="two">
+      <div class="box"><h3>Đã chạy thật</h3><ul>
+        <li>Web app tra cứu trên Google Apps Script: danh mục Hoa / Trái / Cây / Khác, tìm theo tên gần đúng.</li>
+        <li>Ảnh xếp theo ngày khách gửi, tải từng ảnh hoặc cả bộ .zip.</li>
+        <li>Kho ảnh trên Google Drive, chỉ mục trong Google Sheet.</li>
+      </ul></div>
+      <div class="box"><h3>Bot Zalo <span class="tag">đang dựng</span></h3><ul>
+        <li>Nhận tin nhắn nhóm qua webhook, chỉ xử lý khi được gọi tên – không đọc chat riêng.</li>
+        <li>Nhận diện sản phẩm từ tên gọi tắt (VD "ly" → Hoa ly, "hồng sấy" → Trái hồng sấy dẻo); không rõ thì lưu vào "Chưa rõ" và hỏi lại.</li>
+        <li>Ghi ai gửi, lúc nào, để biết nguồn ảnh. Tab "Nhóm Zalo" ở trên mô phỏng đúng luồng này.</li>
+      </ul></div>
+    </div>
+  </section>
+</main>
+<div id="lb"><img id="lbImg" alt=""><div class="bar"><span id="lbCap"></span><a id="lbDl" download>Tải về</a><button id="lbX">Đóng</button></div></div>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+  const CATS = {
+    'HOA': ['Hoa cẩm tú cầu', 'Hoa cúc magic', 'Hoa đăng tiêu', 'Hoa đồng tiền', 'Hoa hồng', 'Hoa hồng quế hương', 'Hoa ly', 'Hoa rum', 'Hoa sao nhái', 'Hoa thanh xà', 'Hoa thiên nga mắt ngọc', 'Hoa tiên ông'],
+    'TRÁI': ['Trái cam', 'Trái hồng', 'Trái hồng giòn', 'Trái hồng kem dẻo', 'Trái hồng sấy dẻo', 'Trái hồng treo gió'],
+    'CÂY': ['Cây bình vôi', 'Cây đinh hương Nhật', 'Cây kỷ tử', 'Cây lựu Thái', 'Cây mai Thái', 'Cây mâm xôi', 'Cây thanh hương', 'Cây trầu bà'],
+    'KHÁC': ['Chưa rõ', 'Khoai lang']
+  };
+  const ALL = Object.values(CATS).flat();
+  const CAT_OF = {}; Object.entries(CATS).forEach(([c, l]) => l.forEach(p => CAT_OF[p] = c));
+  const COL = { 'Hoa cẩm tú cầu': '#7aa2e8', 'Hoa cúc magic': '#f4c430', 'Hoa đăng tiêu': '#f08a3c', 'Hoa đồng tiền': '#ef476f', 'Hoa hồng': '#d62850', 'Hoa hồng quế hương': '#e5739a', 'Hoa ly': '#f6f1d0', 'Hoa rum': '#fbfbf5', 'Hoa sao nhái': '#ff9f1c', 'Hoa thanh xà': '#b5179e', 'Hoa thiên nga mắt ngọc': '#9b5de5', 'Hoa tiên ông': '#c77dff',
+    'Trái cam': '#f7931e', 'Trái hồng': '#e85d04', 'Trái hồng giòn': '#f48c06', 'Trái hồng kem dẻo': '#dc2f02', 'Trái hồng sấy dẻo': '#9d4a1b', 'Trái hồng treo gió': '#b5541f', 'Khoai lang': '#7b2d8b', 'Chưa rõ': '#8d99ae' };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+  const toast = (m) => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2800); };
+  const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtD = (d) => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+
+  /* Ảnh minh họa vẽ bằng SVG theo loại sản phẩm (không phải ảnh khách thật) */
+  function draw(prod, seed) {
+    const R = rnd(seed * 7919 + prod.length * 131), c = COL[prod] || '#4caf50', cat = CAT_OF[prod];
+    const bgs = [['#e8efe4', '#c9d8c2'], ['#f3ede2', '#dccfb8'], ['#e6edf3', '#c4d3df'], ['#efe7ea', '#d9c6cc']], bg = bgs[Math.floor(R() * bgs.length)];
+    let s = '';
+    if (cat === 'HOA') {
+      const n = 3 + Math.floor(R() * 3);
+      s += '<path d="M200 400 C195 330 205 300 200 240" stroke="#3f7d3a" stroke-width="8" fill="none"/><ellipse cx="160" cy="320" rx="38" ry="14" fill="#4f8f45" transform="rotate(-30 160 320)"/><ellipse cx="240" cy="300" rx="38" ry="14" fill="#4f8f45" transform="rotate(30 240 300)"/>';
+      for (let k = 0; k < n; k++) {
+        const x = 110 + R() * 180, y = 110 + R() * 130, r = 34 + R() * 26, p = 5 + Math.floor(R() * 4), rot = R() * 60;
+        s += '<g transform="translate(' + x.toFixed(0) + ' ' + y.toFixed(0) + ') rotate(' + rot.toFixed(0) + ')">';
+        for (let j = 0; j < p; j++) s += '<ellipse cx="0" cy="' + (-r * 0.55).toFixed(1) + '" rx="' + (r * 0.32).toFixed(1) + '" ry="' + (r * 0.6).toFixed(1) + '" fill="' + c + '" stroke="#0002" transform="rotate(' + (360 / p * j).toFixed(1) + ')"/>';
+        s += '<circle r="' + (r * 0.2).toFixed(1) + '" fill="#f3d34a" stroke="#0002"/></g>';
+      }
+    } else if (cat === 'TRÁI') {
+      s += '<path d="M60 250 Q200 380 340 250 L320 330 Q200 400 80 330 Z" fill="#b08150"/><path d="M60 250 Q200 300 340 250" stroke="#8a6238" stroke-width="6" fill="none"/>';
+      const n = 4 + Math.floor(R() * 4), dried = /sấy|treo/.test(prod);
+      for (let k = 0; k < n; k++) {
+        const x = 110 + R() * 180, y = 180 + R() * 70, r = 34 + R() * 12;
+        s += dried ? '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + (r * 1.05).toFixed(0) + '" ry="' + (r * 0.8).toFixed(0) + '" fill="' + c + '" stroke="#5a2a0c" stroke-width="2"/><path d="M' + (x - r * 0.6).toFixed(0) + ' ' + y.toFixed(0) + ' q' + (r * 0.6).toFixed(0) + ' -10 ' + (r * 1.2).toFixed(0) + ' 0" stroke="#fff4" stroke-width="3" fill="none"/>'
+          : '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r.toFixed(0) + '" fill="' + c + '" stroke="#0003"/><circle cx="' + (x - r * 0.35).toFixed(0) + '" cy="' + (y - r * 0.35).toFixed(0) + '" r="' + (r * 0.18).toFixed(0) + '" fill="#fff5"/><path d="M' + (x - 9).toFixed(0) + ' ' + (y - r + 4).toFixed(0) + ' l9 -6 l9 6 l-9 -2 z" fill="#3f7d3a"/>';
+      }
+    } else if (cat === 'CÂY') {
+      s += '<path d="M130 290 L270 290 L250 380 L150 380 Z" fill="#b5651d"/><rect x="122" y="278" width="156" height="20" rx="6" fill="#9c541a"/>';
+      const n = 7 + Math.floor(R() * 6), lc = ['#3f7d3a', '#5a9a46', '#2f6b45', '#6aa84f'];
+      for (let k = 0; k < n; k++) {
+        const a = -150 + R() * 120, len = 70 + R() * 90, x2 = 200 + Math.cos(a * Math.PI / 180) * len, y2 = 280 + Math.sin(a * Math.PI / 180) * len;
+        s += '<path d="M200 285 L' + x2.toFixed(0) + ' ' + y2.toFixed(0) + '" stroke="#4a6b2f" stroke-width="3"/><ellipse cx="' + x2.toFixed(0) + '" cy="' + y2.toFixed(0) + '" rx="26" ry="13" fill="' + lc[k % 4] + '" transform="rotate(' + a.toFixed(0) + ' ' + x2.toFixed(0) + ' ' + y2.toFixed(0) + ')"/>';
+        if (/lựu|kỷ tử|mâm xôi/.test(prod) && R() > .5) s += '<circle cx="' + x2.toFixed(0) + '" cy="' + (y2 + 12).toFixed(0) + '" r="7" fill="#d62828"/>';
+        if (/mai/.test(prod) && R() > .4) s += '<circle cx="' + x2.toFixed(0) + '" cy="' + (y2 - 10).toFixed(0) + '" r="8" fill="#ffd60a"/>';
+      }
+    } else {
+      const n = 3 + Math.floor(R() * 3);
+      for (let k = 0; k < n; k++) s += '<ellipse cx="' + (120 + R() * 160).toFixed(0) + '" cy="' + (170 + R() * 120).toFixed(0) + '" rx="62" ry="26" fill="' + c + '" stroke="#0003" transform="rotate(' + (R() * 50 - 25).toFixed(0) + ' 200 230)"/>';
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + bg[0] + '"/><stop offset="1" stop-color="' + bg[1] + '"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/>' + s +
+      '<rect x="10" y="368" width="150" height="22" rx="11" fill="#0006"/><text x="85" y="383" font-family="sans-serif" font-size="12" fill="#fff" text-anchor="middle">ảnh minh họa demo</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* Kho ảnh: ảnh mẫu tạo theo ngày gần đây + ảnh bot lưu trong phiên */
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const SALES = ['Sale Hạnh', 'Sale Tú', 'Sale My'];
+  let LIB = [];
+  (function seed() {
+    const R = rnd(20261210); let id = 1;
+    ALL.forEach((p, pi) => {
+      if (p === 'Chưa rõ') return;
+      const n = 2 + Math.floor(R() * 9);
+      for (let k = 0; k < n; k++) {
+        const d = new Date(today); d.setDate(d.getDate() - Math.floor(R() * 40));
+        LIB.push({ id: id++, prod: p, date: d.getTime(), sale: SALES[Math.floor(R() * 3)], src: draw(p, pi * 100 + k), name: '' });
+      }
+    });
+  })();
+  const ext = (src) => src.startsWith('data:image/svg') ? 'svg' : 'jpg';
+  const fname = (x, i) => norm(x.prod).replace(/ /g, '-') + '_' + fmtD(new Date(x.date)).replace(/\//g, '-') + '_' + (i + 1) + '.' + ext(x.src);
+
+  /* ---------- TRA FEEDBACK ---------- */
+  let cur = '';
+  function renderCats() {
+    const cnt = {}; LIB.forEach(x => cnt[x.prod] = (cnt[x.prod] || 0) + 1);
+    $('cats').innerHTML = Object.entries(CATS).map(([c, l]) => '<div class="cat"><b>' + c + '</b><div class="chips">' +
+      l.map(p => '<button class="chip' + (p === cur ? ' on' : '') + '" data-p="' + esc(p) + '">' + esc(p) + '<i>' + (cnt[p] || 0) + '</i></button>').join('') + '</div></div>').join('');
+  }
+  function findProd(q) {
+    const n = norm(q); if (!n) return '';
+    let best = '', score = 0;
+    for (const p of ALL) {
+      const pn = norm(p), core = pn.replace(/^(hoa|trai|cay) /, '');
+      let sc = 0;
+      if (pn === n || core === n) sc = 100;
+      else if (pn.includes(n) || core.includes(n)) sc = 60 + n.length - core.length / 10;
+      else { const w = n.split(' ').filter(x => x.length > 1); const hit = w.filter(x => core.split(' ').includes(x)).length; if (hit) sc = 30 + hit * 10 - core.split(' ').length; }
+      if (sc > score) { score = sc; best = p; }
+    }
+    return best;
+  }
+  function show(p) {
+    cur = p; renderCats(); $('q').value = p;
+    const list = LIB.filter(x => x.prod === p).sort((a, b) => b.date - a.date);
+    if (!list.length) { $('res').innerHTML = '<div class="empty"><h3>' + esc(p) + '</h3>Chưa có ảnh feedback nào. Thử gửi ảnh qua tab "Nhóm Zalo".</div>'; return; }
+    const by = {}; list.forEach(x => (by[x.date] = by[x.date] || []).push(x));
+    $('res').innerHTML = '<div class="res-h"><h2>' + esc(p) + '</h2><div style="display:flex;gap:8px;align-items:center"><span style="color:var(--mute);font-size:14px">' + list.length + ' ảnh</span><button class="btn o" id="zipAll" type="button">Tải tất cả (.zip)</button></div></div>' +
+      Object.keys(by).sort((a, b) => b - a).map(t => '<div class="day">Ngày ' + fmtD(new Date(+t)) + ' · ' + by[t].length + ' ảnh</div><div class="grid">' +
+        by[t].map((x, i) => '<div class="ph"><img loading="lazy" src="' + x.src + '" data-id="' + x.id + '" alt="Feedback ' + esc(p) + '"><div class="m"><span>' + esc(x.sale) + '</span><a href="' + x.src + '" download="' + esc(fname(x, i)) + '">Tải về</a></div></div>').join('') + '</div>').join('');
+  }
+  $('cats').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) show(b.dataset.p); });
+  $('sf').addEventListener('submit', e => { e.preventDefault(); const p = findProd($('q').value); if (p) show(p); else toast('Không tìm thấy sản phẩm phù hợp'); });
+  $('res').addEventListener('click', async e => {
+    const im = e.target.closest('img[data-id]');
+    if (im) { const x = LIB.find(y => y.id === +im.dataset.id); $('lbImg').src = x.src; $('lbCap').textContent = x.prod + ' · ' + fmtD(new Date(x.date)) + ' · ' + x.sale; $('lbDl').href = x.src; $('lbDl').download = fname(x, 0); $('lb').classList.add('on'); }
+    if (e.target.id === 'zipAll') {
+      if (!window.JSZip) return toast('Không tải được thư viện nén');
+      const z = new JSZip(), list = LIB.filter(x => x.prod === cur);
+      for (let i = 0; i < list.length; i++) { const b = await (await fetch(list[i].src)).blob(); z.file(fname(list[i], i), b); }
+      const blob = await z.generateAsync({ type: 'blob' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'feedback_' + norm(cur).replace(/ /g, '-') + '.zip'; a.click();
+      toast('Đã nén ' + list.length + ' ảnh');
+    }
+  });
+  $('lbX').onclick = () => $('lb').classList.remove('on');
+  $('lb').addEventListener('click', e => { if (e.target.id === 'lb') $('lb').classList.remove('on'); });
+
+  /* ---------- NHÓM ZALO + BOT (mô phỏng) ---------- */
+  let pending = [], chat = [];
+  function addMsg(m) { chat.push(m); renderChat(); }
+  function renderChat() {
+    $('zlog').innerHTML = chat.map(m => '<div class="msg ' + (m.bot ? 'bot' : (m.who === $('who').value ? 'me' : '')) + '"><span class="who">' + esc(m.bot ? '🤖 FeedbackBot' : m.who) + '</span>' +
+      (m.imgs ? '<div class="imgs">' + m.imgs.map(s => '<img src="' + s + '" alt="">').join('') + '</div>' : '') +
+      (m.text ? '<div class="bub">' + m.text + '</div>' : '') + '</div>').join('');
+    $('zlog').scrollTop = 1e9;
+  }
+  function sendImgs(srcs) { const who = $('who').value; srcs.forEach(s => pending.push({ who, src: s })); addMsg({ who, imgs: srcs }); }
+  $('addSample').onclick = () => {
+    const p = ALL[Math.floor(Math.random() * (ALL.length - 1))], n = 1 + Math.floor(Math.random() * 3), s = Math.floor(Math.random() * 1e6);
+    sendImgs(Array.from({ length: n }, (_, i) => draw(p, s + i)));
+  };
+  $('file').onchange = (e) => { const f = [...e.target.files].slice(0, 8); if (f.length) sendImgs(f.map(x => URL.createObjectURL(x))); e.target.value = ''; };
+  function botReply(text, who) {
+    const m = text.match(/@(feedback)?bot\b(.*)$/i); if (!m) return;
+    const q = m[2].trim(), mine = pending.filter(x => x.who === who);
+    setTimeout(() => {
+      if (!mine.length) return addMsg({ bot: 1, text: 'Chưa thấy ảnh nào của <b>' + esc(who) + '</b>. Gửi ảnh vào nhóm trước rồi gọi <span class="mention">@bot</span> + tên sản phẩm nhé.' });
+      let p = q ? findProd(q) : '';
+      const known = !!p;
+      if (!p) p = 'Chưa rõ';
+      const d = today.getTime();
+      mine.forEach(x => LIB.push({ id: LIB.length + 1e5 + Math.floor(Math.random() * 1e4), prod: p, date: d, sale: who, src: x.src }));
+      pending = pending.filter(x => x.who !== who);
+      renderCats(); if (cur === p) show(p);
+      addMsg({ bot: 1, text: known
+        ? '✅ Đã lưu <b>' + mine.length + ' ảnh</b> vào <b>' + esc(p) + '</b> · ngày ' + fmtD(today) + ' · người gửi ' + esc(who) + '. <a href="#" data-go="' + esc(p) + '">Xem trong sổ</a>'
+        : '⚠️ Chưa nhận ra sản phẩm' + (q ? ' "' + esc(q) + '"' : '') + ' – đã tạm lưu ' + mine.length + ' ảnh vào <b>Chưa rõ</b>. Gõ lại <span class="mention">@bot</span> + tên đúng, VD: <span class="mention">@bot hoa ly</span>.' });
+    }, 500);
+  }
+  function send() {
+    const t = $('msg').value.trim(); if (!t) return;
+    const who = $('who').value;
+    addMsg({ who, text: esc(t).replace(/@(feedback)?bot\b/i, '<span class="mention">$&</span>') });
+    $('msg').value = ''; botReply(t, who);
+  }
+  $('send').onclick = send;
+  $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  $('who').onchange = renderChat;
+  $('zlog').addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); go('tra'); show(a.dataset.go); } });
+  const QUICK = [['Gửi 2 ảnh mẫu rồi gọi bot "hồng sấy"', () => { const s = Date.now() % 1e5; sendImgs([draw('Trái hồng sấy dẻo', s), draw('Trái hồng sấy dẻo', s + 1)]); setTimeout(() => { $('msg').value = '@bot hồng sấy'; send(); }, 400); }],
+    ['Gọi bot với tên viết tắt "ly"', () => { sendImgs([draw('Hoa ly', Date.now() % 1e5)]); setTimeout(() => { $('msg').value = '@bot ly'; send(); }, 400); }],
+    ['Gọi bot khi chưa ghi tên sản phẩm', () => { sendImgs([draw('Cây trầu bà', Date.now() % 1e5)]); setTimeout(() => { $('msg').value = '@bot'; send(); }, 400); }]];
+  $('quick').innerHTML = '<b style="font-size:13px">Thử nhanh:</b>' + QUICK.map((q, i) => '<button data-i="' + i + '">' + esc(q[0]) + '</button>').join('');
+  $('quick').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) QUICK[+b.dataset.i][1](); });
+  chat = [{ who: 'Sale Tú', imgs: [draw('Hoa hồng', 11), draw('Hoa hồng', 12)] }, { who: 'Sale Tú', text: '<span class="mention">@bot</span> hoa hồng' },
+    { bot: 1, text: '✅ Đã lưu <b>2 ảnh</b> vào <b>Hoa hồng</b> · ngày ' + fmtD(today) + ' · người gửi Sale Tú.' }];
+  [11, 12].forEach(k => LIB.push({ id: 9e5 + k, prod: 'Hoa hồng', date: today.getTime(), sale: 'Sale Tú', src: draw('Hoa hồng', k) }));
+
+  /* ---------- TABS ---------- */
+  function go(v) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v)); document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); if (v === 'zalo') renderChat(); }
+  $('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) go(t.dataset.v); });
+  renderCats();
+}
+</script>
+</body>
+</html>
