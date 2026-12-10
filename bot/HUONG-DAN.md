@@ -26,8 +26,14 @@ Vào **Cài đặt dự án (⚙) › Thuộc tính tập lệnh** và thêm:
 | `ROOT_FOLDER_ID` | ID thư mục Kho ảnh |
 | `BACKUP_FOLDER_ID` | ID thư mục Sao lưu |
 | `ADMIN_CHAT_ID` | (tuỳ chọn) để nhận báo cáo tuần; lấy ở sheet Log sau khi nhắn bot |
+| `GROUP_CHAT_ID` | (tuỳ chọn) ID nhóm nội bộ để bot đăng ảnh vừa lưu; lấy ở sheet Log (dòng `tin_nhom`, `chat.id` dạng `zgr-…`) sau khi @bot trong nhóm |
+| `SHEET_ID` | chỉ cần khi script không gắn với Sheet |
+| `WEB_APP_URL`, `WORKER_URL` | link /exec và link Worker (xem bước 4) |
 
 ## 4. Triển khai
+
+> Apps Script luôn trả mã 302 nên Zalo không gọi thẳng webhook vào được. Cần cầu nối Cloudflare Worker (file `worker.js`): Zalo → Worker (trả 200 ngay) → Apps Script. Thêm thuộc tính `WORKER_URL` rồi chạy `caiWebhook`.
+
 
 1. Bấm **Triển khai › Bản triển khai mới › Ứng dụng web**:
    - Thực thi với tư cách: **Tôi**.
@@ -44,12 +50,25 @@ Sheet `SanPham`:
 - Cột A: tên chuẩn, VD `Hoa ly`.
 - Cột B: tên gọi khác, cách nhau dấu phẩy, VD `ly, lily, hoa li`.
 
-## 6. Dùng
+## 6. Cách dùng cho sale (đã test thật 10/12/2026)
 
-- Thêm bot vào nhóm nội bộ.
-- Sale gửi ảnh vào nhóm, rồi gõ `@bot hoa ly`.
-- Tra nhanh trong nhóm: `@bot tra hoa ly`.
-- Nếu bot chưa vào được nhóm (một số tài khoản bị giới hạn): sale **nhắn riêng cho bot**, gửi ảnh rồi gõ tên sản phẩm, không cần `@bot`.
+Zalo Bot **không nhận được ảnh gửi trong nhóm**. Trong nhóm, bot chỉ thấy tin chữ có @nhắc tên bot; ảnh, album và tin "Trả lời" ảnh đều không tới bot. Vì vậy ảnh phải gửi vào **chat riêng với bot**:
+
+1. Khách gửi ảnh feedback. Sale **nhấn giữ ảnh → Chuyển tiếp → Bot Feedback KH**. Chọn được nhiều ảnh một lần.
+2. Mở chat với bot, gõ **tên sản phẩm**, VD `hoa ly`. Nhắn riêng thì không cần `@bot`.
+   - Cách nhanh hơn: gửi ảnh kèm chú thích là tên sản phẩm, bot lưu luôn.
+3. Bot trả lời "✅ Đã lưu 2 ảnh – Hoa ly". Ảnh trùng sẽ được bỏ qua.
+4. Gặp tên lạ, bot tự thêm vào tab SanPham với ghi chú "Chờ duyệt". Quản lý duyệt bằng cách xoá ghi chú và thêm tên gọi tắt vào cột B.
+
+Nếu có `GROUP_CHAT_ID`, bot **đăng ảnh vừa lưu vào nhóm** kèm tên sản phẩm (người gửi chỉ ghi trong Sheet chỉ mục). Ảnh trùng thì không đăng lại.
+
+Trong nhóm vẫn dùng được: `@Bot Feedback KH tra hoa ly` để xem kho có bao nhiêu ảnh.
+
+## 7. Quyền sử dụng
+
+- Tab **NhanVien**: cột A là Zalo ID, cột B là tên.
+- **Để trống → ai cũng dùng được** (chế độ test).
+- **Có ít nhất 1 mã → chỉ người trong danh sách dùng được.** Người lạ nhắn bot sẽ nhận mã Zalo ID của họ để gửi quản lý. Nhớ điền mã của chính bạn trước khi bật.
 
 ## Kiểm tra khi lỗi
 
@@ -57,4 +76,4 @@ Sheet `SanPham`:
   - Nếu bot không lấy được ảnh, xem dòng loại `anh_moi` để biết Zalo đặt link ảnh ở trường nào.
   - Sau đó sửa hàm `layAnh_`.
 - Chạy `thuNghiem` để thử lưu một ảnh mẫu mà không cần Zalo. Kết quả xem ở sheet `ChiMuc`.
-- Sửa code xong phải **Triển khai › Quản lý › Phiên bản mới**, nếu không web app vẫn chạy bản cũ.
+- Sửa code xong phải vào **Triển khai › Quản lý bản triển khai › ✏️ › Phiên bản mới**, nếu không web app vẫn chạy bản cũ.
