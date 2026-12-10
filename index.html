@@ -140,8 +140,8 @@ h1 span{color:var(--pri)}
     <p style="max-width:70ch">Ảnh feedback là bằng chứng bán hàng tốt nhất, nhưng thường nằm rải rác trong hộp tin nhắn Facebook, Zalo của cửa hàng và điện thoại từng sale. Công cụ gom ảnh về một chỗ, gắn đúng sản phẩm, để ai cũng tìm lại được trong vài giây.</p>
     <div class="flow">
       <div class="st"><span class="k">1</span><b>Khách gửi ảnh</b><span>qua tin nhắn Facebook / Zalo của cửa hàng sau khi nhận hàng</span></div>
-      <div class="st z"><span class="k">2</span><b>Nhóm nội bộ</b><span>sale lấy ảnh gửi vào nhóm Zalo chung của cửa hàng</span></div>
-      <div class="st z"><span class="k">3</span><b>Gọi bot – bot lưu ảnh</b><span>"@bot + tên SP" → bot nhận diện sản phẩm, lưu các ảnh sale vừa gửi</span></div>
+      <div class="st z"><span class="k">2</span><b>Gửi cho bot</b><span>sale chuyển tiếp ảnh cho bot Zalo, gõ tên sản phẩm</span></div>
+      <div class="st z"><span class="k">3</span><b>Bot lưu + đăng nhóm</b><span>bot nhận diện sản phẩm, lưu kho, rồi đăng ảnh vào nhóm nội bộ kèm tên sản phẩm</span></div>
       <div class="st"><span class="k">4</span><b>Kho ảnh</b><span>Drive của cửa hàng: Năm › Tháng › Sản phẩm; kiểm tra trùng MD5; Sheet chỉ mục (ngày, sale, sản phẩm)</span></div>
       <div class="st"><span class="k">5</span><b>Tra cứu</b><span>web app: lưới ảnh thu nhỏ tải nhanh → xem theo ngày, tải từng ảnh hoặc cả bộ .zip</span></div>
     </div>
@@ -151,11 +151,11 @@ h1 span{color:var(--pri)}
         <li>Ảnh xếp theo ngày khách gửi, tải từng ảnh hoặc cả bộ .zip.</li>
         <li>Kho ảnh trên Google Drive, chỉ mục trong Google Sheet.</li>
       </ul></div>
-      <div class="box"><h3>Bot Zalo <span class="tag">đã viết code – đang thử</span></h3><ul>
-        <li>Zalo Bot Platform + Google Apps Script (webhook). Chỉ xử lý khi được gọi "@bot", có khoá chặn request lạ.</li>
-        <li>Nhận diện sản phẩm từ tên gọi tắt theo danh mục; không rõ thì lưu vào "Chưa rõ".</li>
-        <li>Chống trùng bằng MD5, lưu theo Năm › Tháng › Sản phẩm, ghi chỉ mục vào Sheet.</li>
-        <li>Tự sao lưu mỗi tuần sang ổ khác và báo dung lượng Drive.</li>
+      <div class="box"><h3>Bot Zalo <span class="tag">đã chạy thử</span></h3><ul>
+        <li>Zalo Bot Platform → cầu nối Cloudflare Worker → Google Apps Script.</li>
+        <li>Chống trùng MD5, lưu Năm › Tháng › Sản phẩm, tên lạ tự thêm vào danh mục chờ duyệt.</li>
+        <li>Quyền: danh sách nhân viên trống thì ai cũng dùng được (đang test); có danh sách thì chỉ nhân viên dùng được.</li>
+        <li>Điều chỉnh sau test thật: Zalo không cho bot đọc ảnh trong nhóm → sale gửi ảnh cho bot, bot đăng lại vào nhóm. Tab "Nhóm nội bộ" ở trên mô phỏng thiết kế ban đầu.</li>
       </ul></div>
     </div>
   </section>
