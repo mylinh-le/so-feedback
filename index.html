@@ -99,7 +99,7 @@ h1 span{color:var(--pri)}
   <div class="sub">Gõ tên sản phẩm để xem và tải ảnh khách gửi về.</div>
   <div class="tabs" id="tabs">
     <button class="tab on" data-v="tra">Tra feedback</button>
-    <button class="tab" data-v="zalo">Nhóm Zalo – gửi ảnh cho bot</button>
+    <button class="tab" data-v="zalo">Nhóm nội bộ – gọi bot lưu ảnh</button>
     <button class="tab" data-v="flow">Cách hoạt động</button>
   </div>
 
@@ -112,7 +112,7 @@ h1 span{color:var(--pri)}
   <section class="view" id="v-zalo">
     <div class="zwrap">
       <div class="zchat">
-        <div class="zhead"><span>Nhóm Zalo · FB khách – Vườn Hoa</span><small>mô phỏng</small></div>
+        <div class="zhead"><span>Nhóm nội bộ cửa hàng · Vườn Hoa</span><small>mô phỏng</small></div>
         <div class="zlog" id="zlog"></div>
         <div class="zin">
           <select id="who"><option>Sale Hạnh</option><option>Sale Tú</option><option>Sale My</option></select>
@@ -125,8 +125,8 @@ h1 span{color:var(--pri)}
       <div class="side">
         <h3>Sale dùng thế nào</h3>
         <ol>
-          <li>Khách gửi ảnh feedback qua Zalo/Facebook.</li>
-          <li>Sale chuyển ảnh vào nhóm <b>FB khách</b>.</li>
+          <li>Khách gửi ảnh feedback qua tin nhắn Facebook hoặc Zalo của cửa hàng.</li>
+          <li>Sale lấy ảnh đó gửi vào <b>nhóm nội bộ</b> của cửa hàng.</li>
           <li>Gõ <code>@bot</code> + tên sản phẩm. VD: <code>@bot hồng sấy</code>.</li>
           <li>Bot gom các ảnh vừa gửi, lưu vào đúng sản phẩm và ngày, rồi trả lời xác nhận.</li>
           <li>Cả đội vào <b>Tra feedback</b> để xem, tải ảnh gửi khách mới.</li>
@@ -137,11 +137,11 @@ h1 span{color:var(--pri)}
   </section>
 
   <section class="view" id="v-flow">
-    <p style="max-width:70ch">Ảnh feedback là bằng chứng bán hàng tốt nhất, nhưng thường nằm rải rác trong điện thoại và các nhóm chat của từng sale. Công cụ gom ảnh về một chỗ, gắn đúng sản phẩm, để ai cũng tìm lại được trong vài giây.</p>
+    <p style="max-width:70ch">Ảnh feedback là bằng chứng bán hàng tốt nhất, nhưng thường nằm rải rác trong hộp tin nhắn Facebook, Zalo của cửa hàng và điện thoại từng sale. Công cụ gom ảnh về một chỗ, gắn đúng sản phẩm, để ai cũng tìm lại được trong vài giây.</p>
     <div class="flow">
-      <div class="st"><span class="k">1</span><b>Khách gửi ảnh</b><span>qua Zalo, Facebook sau khi nhận hàng</span></div>
-      <div class="st z"><span class="k">2</span><b>Nhóm Zalo</b><span>sale chuyển ảnh vào nhóm chung</span></div>
-      <div class="st z"><span class="k">3</span><b>Gọi bot</b><span>"@bot + tên SP" → bot nhận diện sản phẩm, gom ảnh vừa gửi</span></div>
+      <div class="st"><span class="k">1</span><b>Khách gửi ảnh</b><span>qua tin nhắn Facebook / Zalo của cửa hàng sau khi nhận hàng</span></div>
+      <div class="st z"><span class="k">2</span><b>Nhóm nội bộ</b><span>sale lấy ảnh gửi vào nhóm Zalo chung của cửa hàng</span></div>
+      <div class="st z"><span class="k">3</span><b>Gọi bot – bot lưu ảnh</b><span>"@bot + tên SP" → bot nhận diện sản phẩm, lưu các ảnh sale vừa gửi</span></div>
       <div class="st"><span class="k">4</span><b>Kho ảnh</b><span>Google Drive: mỗi sản phẩm một thư mục, Sheet ghi chỉ mục (ngày, sale, sản phẩm)</span></div>
       <div class="st"><span class="k">5</span><b>Tra cứu</b><span>web app: chọn sản phẩm → xem theo ngày, tải từng ảnh hoặc cả bộ .zip</span></div>
     </div>
@@ -154,7 +154,7 @@ h1 span{color:var(--pri)}
       <div class="box"><h3>Bot Zalo <span class="tag">đang dựng</span></h3><ul>
         <li>Nhận tin nhắn nhóm qua webhook, chỉ xử lý khi được gọi tên – không đọc chat riêng.</li>
         <li>Nhận diện sản phẩm từ tên gọi tắt (VD "ly" → Hoa ly, "hồng sấy" → Trái hồng sấy dẻo); không rõ thì lưu vào "Chưa rõ" và hỏi lại.</li>
-        <li>Ghi ai gửi, lúc nào, để biết nguồn ảnh. Tab "Nhóm Zalo" ở trên mô phỏng đúng luồng này.</li>
+        <li>Ghi ai gửi, lúc nào, để biết nguồn ảnh. Tab "Nhóm nội bộ" ở trên mô phỏng đúng luồng này.</li>
       </ul></div>
     </div>
   </section>

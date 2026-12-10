@@ -8,13 +8,13 @@ Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedba
 
 ## Quy trình
 
-1. Khách gửi ảnh feedback qua Zalo/Facebook sau khi nhận hàng.
-2. Sale chuyển ảnh vào nhóm Zalo chung.
-3. Sale gõ `@bot` + tên sản phẩm. Bot gom các ảnh người đó vừa gửi rồi lưu vào đúng sản phẩm và ngày.
+1. Khách gửi ảnh feedback qua **tin nhắn Facebook hoặc Zalo của cửa hàng** sau khi nhận hàng.
+2. Sale lấy ảnh đó gửi vào **nhóm nội bộ** (nhóm Zalo chung) của cửa hàng.
+3. Sale gõ `@bot` + tên sản phẩm. **Bot lưu** các ảnh người đó vừa gửi vào đúng sản phẩm và ngày.
 4. Ảnh nằm trong kho chung. Chỉ mục ghi ngày, người gửi và sản phẩm.
 5. Cả đội vào web **Tra feedback**: chọn sản phẩm, xem ảnh theo ngày, tải từng ảnh hoặc cả bộ `.zip`.
 
-![Bot Zalo mô phỏng](anh/bot-zalo.png)
+![Nhóm nội bộ và bot (mô phỏng)](anh/bot-zalo.png)
 
 ## Bản demo có gì
 
@@ -22,7 +22,7 @@ Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedba
   - Danh mục Hoa / Trái / Cây / Khác, có số ảnh của từng sản phẩm.
   - Tìm gần đúng, VD "hồng sấy" ra *Trái hồng sấy dẻo*.
   - Ảnh xếp theo ngày, có xem lớn, tải từng ảnh và tải cả bộ `.zip`.
-- **Nhóm Zalo – bot (mô phỏng):**
+- **Nhóm nội bộ – gọi bot lưu ảnh (mô phỏng):**
   - Chọn vai sale, gửi ảnh mẫu hoặc ảnh từ máy, rồi gọi `@bot`.
   - Bot nhận tên viết tắt ("ly" → Hoa ly).
   - Không nhận ra sản phẩm thì bot tạm lưu vào *Chưa rõ* và nhắc gõ lại.
