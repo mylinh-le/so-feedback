@@ -32,10 +32,18 @@ Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedba
 ## Trạng thái
 
 - **Đã chạy thật:** web app tra cứu trên Google Apps Script, dùng nội bộ.
-- **Đang dựng:** bot Zalo.
-  - Nhận tin nhóm qua webhook, chỉ xử lý khi được gọi tên.
-  - Tên sản phẩm được so khớp với danh mục.
-  - Bản demo mô phỏng đúng luồng này.
+- **Bot Zalo – đã viết code, đang thử:** [`bot/FeedbackBot.gs`](bot/FeedbackBot.gs), hướng dẫn cài ở [`bot/HUONG-DAN.md`](bot/HUONG-DAN.md).
+  - Zalo Bot Platform gửi tin nhóm qua webhook về Apps Script; bot chỉ xử lý khi được gọi `@bot`.
+  - Ảnh sale vừa gửi (30 phút) được tải về, **kiểm tra trùng bằng MD5**, lưu Drive theo **Năm › Tháng › Sản phẩm**.
+  - Mỗi ảnh ghi một dòng vào Sheet chỉ mục: fileId, sản phẩm, ngày, sale, nguồn, md5.
+  - Web tra cứu hiện **ảnh thu nhỏ** (~400px) nên mở nhanh; bấm vào mới tải ảnh gốc.
+  - **Sao lưu tự động mỗi tuần** sang ổ khác và báo dung lượng Drive khi sắp đầy.
+
+## Lưu trữ an toàn
+
+- Kho ảnh nằm trong Drive/Shared Drive **của cửa hàng**, không phải tài khoản cá nhân của sale – người nghỉ việc không mang ảnh đi.
+- Không bật chia sẻ "ai có link cũng xem" – ảnh feedback có thể lộ tên, số điện thoại khách.
+- Token bot và khoá webhook để trong Script Properties, không nằm trong code.
 
 ## Về dữ liệu
 
