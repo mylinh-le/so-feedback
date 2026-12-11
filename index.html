@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sổ Feedback – bản demo</title>
-<meta name="description" content="Bản demo công cụ gom ảnh feedback khách hàng: sale gửi ảnh vào nhóm Zalo, gọi bot để lưu theo sản phẩm, sau đó cả đội tra cứu và tải ảnh theo tên sản phẩm.">
+<meta name="description" content="Bản demo công cụ gom ảnh feedback khách hàng: sale gửi riêng ảnh cho bot Zalo để lưu theo sản phẩm, bot đăng lại vào nhóm nội bộ, sau đó cả đội tra cứu và tải ảnh theo tên sản phẩm.">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: sổ tay nội bộ của đội sale – ấm, gọn, dễ dùng
    IDEA: cuốn album ảnh khách gửi, xếp theo sản phẩm và ngày
-   PICTURE: lưới ảnh feedback + khung chat nhóm Zalo nơi bot nhận ảnh
+   PICTURE: lưới ảnh feedback + khung chat riêng với bot và nhóm nội bộ nhận ảnh
    COLOUR and TYPE: xanh lá vườn, nền giấy ngà, xanh Zalo cho khung chat; Lora cho tiêu đề, Be Vietnam Pro cho chữ
    LAYOUT: cột 1080px, 3 tab: Tra feedback · Nhóm Zalo (bot) · Cách hoạt động */
 :root{--bg:#f3f4ef;--card:#fff;--ink:#1d2a22;--mute:#64706a;--line:#dfe3dc;--pri:#2f6b45;--pri2:#e4efe7;--zalo:#0068ff;--zalo2:#e8f1ff;--hot:#b42318}
@@ -99,7 +99,7 @@ h1 span{color:var(--pri)}
   <div class="sub">Gõ tên sản phẩm để xem và tải ảnh khách gửi về.</div>
   <div class="tabs" id="tabs">
     <button class="tab on" data-v="tra">Tra feedback</button>
-    <button class="tab" data-v="zalo">Nhóm nội bộ – gọi bot lưu ảnh</button>
+    <button class="tab" data-v="zalo">Gửi ảnh cho bot</button>
     <button class="tab" data-v="flow">Cách hoạt động</button>
   </div>
 
@@ -112,13 +112,13 @@ h1 span{color:var(--pri)}
   <section class="view" id="v-zalo">
     <div class="zwrap">
       <div class="zchat">
-        <div class="zhead"><span>Nhóm nội bộ cửa hàng · Vườn Hoa</span><small>mô phỏng</small></div>
+        <div class="zhead"><span>Trò chuyện riêng với FeedbackBot</span><small>mô phỏng</small></div>
         <div class="zlog" id="zlog"></div>
         <div class="zin">
-          <select id="who"><option>Sale Hạnh</option><option>Sale Tú</option><option>Sale My</option></select>
+          <select id="who" aria-label="Chọn vai sale"><option>Sale Hạnh</option><option>Sale Tú</option><option>Sale My</option></select>
           <button class="btn o" type="button" id="addSample">＋ Ảnh mẫu</button>
           <label class="btn o" style="display:inline-flex;align-items:center;cursor:pointer">＋ Ảnh từ máy<input type="file" id="file" accept="image/*" multiple hidden></label>
-          <input type="text" id="msg" placeholder="Gõ @bot + tên sản phẩm, VD: @bot hoa ly">
+          <input type="text" id="msg" aria-label="Tên sản phẩm gửi cho bot" placeholder="Gõ tên sản phẩm, VD: hoa ly">
           <button class="btn" type="button" id="send">Gửi</button>
         </div>
       </div>
@@ -126,14 +126,15 @@ h1 span{color:var(--pri)}
         <h3>Sale dùng thế nào</h3>
         <ol>
           <li>Khách gửi ảnh feedback qua tin nhắn Facebook hoặc Zalo của cửa hàng.</li>
-          <li>Sale lấy ảnh đó gửi vào <b>nhóm nội bộ</b> của cửa hàng.</li>
-          <li>Gõ <code>@bot</code> + tên sản phẩm. VD: <code>@bot hồng sấy</code>.</li>
-          <li>Bot gom các ảnh vừa gửi, lưu vào đúng sản phẩm và ngày, rồi trả lời xác nhận.</li>
+          <li>Sale chuyển tiếp ảnh vào <b>cuộc trò chuyện riêng với bot</b>.</li>
+          <li>Gõ tên sản phẩm, VD: <code>hồng sấy</code>. Không cần nhắc <code>@bot</code>.</li>
+          <li>Bot lưu ảnh theo sản phẩm và ngày, trả lời riêng rồi đăng ảnh kèm tên sản phẩm vào nhóm chung.</li>
           <li>Cả đội vào <b>Tra feedback</b> để xem, tải ảnh gửi khách mới.</li>
         </ol>
-        <div class="quick" id="quick"></div>
+        <div class="quick" id="quick"></div><p style="font-size:12px;color:var(--mute);margin-top:12px">Đây là mô phỏng, không kết nối Zalo hoặc Drive thật. Ảnh thêm chỉ tồn tại trong phiên này.</p>
       </div>
     </div>
+    <div class="zchat" style="margin-top:16px"><div class="zhead"><span>Nhóm nội bộ cửa hàng · Vườn Hoa</span><small>ảnh bot đã đăng</small></div><div class="zlog" id="groupLog" style="height:240px" role="log" aria-label="Ảnh bot đăng vào nhóm nội bộ"></div></div>
   </section>
 
   <section class="view" id="v-flow">
@@ -155,7 +156,7 @@ h1 span{color:var(--pri)}
         <li>Zalo Bot Platform → cầu nối Cloudflare Worker → Google Apps Script.</li>
         <li>Chống trùng MD5, lưu Năm › Tháng › Sản phẩm, tên lạ tự thêm vào danh mục chờ duyệt.</li>
         <li>Quyền: danh sách nhân viên trống thì ai cũng dùng được (đang test); có danh sách thì chỉ nhân viên dùng được.</li>
-        <li>Điều chỉnh sau test thật: Zalo không cho bot đọc ảnh trong nhóm → sale gửi ảnh cho bot, bot đăng lại vào nhóm. Tab "Nhóm nội bộ" ở trên mô phỏng thiết kế ban đầu.</li>
+        <li>Điều chỉnh sau test thật: sale gửi riêng ảnh cho bot, bot lưu rồi đăng lại vào nhóm. Tab "Gửi ảnh cho bot" mô phỏng luồng hiện tại; chưa kết nối dịch vụ thật.</li>
       </ul></div>
     </div>
   </section>
@@ -264,7 +265,7 @@ h1 span{color:var(--pri)}
   function show(p) {
     cur = p; renderCats(); $('q').value = p;
     const list = LIB.filter(x => x.prod === p).sort((a, b) => b.date - a.date);
-    if (!list.length) { $('res').innerHTML = '<div class="empty"><h3>' + esc(p) + '</h3>Chưa có ảnh feedback nào. Thử gửi ảnh qua tab "Nhóm Zalo".</div>'; return; }
+    if (!list.length) { $('res').innerHTML = '<div class="empty"><h3>' + esc(p) + '</h3>Chưa có ảnh feedback nào. Thử gửi ảnh qua tab "Gửi ảnh cho bot".</div>'; return; }
     const by = {}; list.forEach(x => (by[x.date] = by[x.date] || []).push(x));
     $('res').innerHTML = '<div class="res-h"><h2>' + esc(p) + '</h2><div style="display:flex;gap:8px;align-items:center"><span style="color:var(--mute);font-size:14px">' + list.length + ' ảnh</span><button class="btn o" id="zipAll" type="button">Tải tất cả (.zip)</button></div></div>' +
       Object.keys(by).sort((a, b) => b - a).map(t => '<div class="day">Ngày ' + fmtD(new Date(+t)) + ' · ' + by[t].length + ' ảnh</div><div class="grid">' +
@@ -287,55 +288,82 @@ h1 span{color:var(--pri)}
   $('lbX').onclick = () => $('lb').classList.remove('on');
   $('lb').addEventListener('click', e => { if (e.target.id === 'lb') $('lb').classList.remove('on'); });
 
-  /* ---------- NHÓM ZALO + BOT (mô phỏng) ---------- */
-  let pending = [], chat = [];
+  /* ---------- CHAT RIÊNG + NHÓM NHẬN ẢNH (mô phỏng) ---------- */
+  let pending = [], chat = [], group = [];
+  const busy = new Set();
   function addMsg(m) { chat.push(m); renderChat(); }
   function renderChat() {
-    $('zlog').innerHTML = chat.map(m => '<div class="msg ' + (m.bot ? 'bot' : (m.who === $('who').value ? 'me' : '')) + '"><span class="who">' + esc(m.bot ? '🤖 FeedbackBot' : m.who) + '</span>' +
-      (m.imgs ? '<div class="imgs">' + m.imgs.map(s => '<img src="' + s + '" alt="">').join('') + '</div>' : '') +
+    const who = $('who').value;
+    $('zlog').innerHTML = chat.filter(m => m.who === who).map(m => '<div class="msg ' + (m.bot ? 'bot' : 'me') + '"><span class="who">' + esc(m.bot ? '🤖 FeedbackBot' : m.who) + '</span>' +
+      (m.imgs ? '<div class="imgs">' + m.imgs.map(s => '<img src="' + s + '" alt="Ảnh gửi riêng cho bot">').join('') + '</div>' : '') +
       (m.text ? '<div class="bub">' + m.text + '</div>' : '') + '</div>').join('');
     $('zlog').scrollTop = 1e9;
+    $('groupLog').innerHTML = group.map(m => '<div class="msg bot"><span class="who">🤖 FeedbackBot</span><div class="imgs">' +
+      m.imgs.map(s => '<img src="' + s + '" alt="Feedback ' + esc(m.prod) + '">').join('') + '</div><div class="bub"><b>' + esc(m.prod) + '</b> · ' +
+      fmtD(today) + ' · ' + m.imgs.length + ' ảnh</div></div>').join('');
+    $('groupLog').scrollTop = 1e9;
   }
-  function sendImgs(srcs) { const who = $('who').value; srcs.forEach(s => pending.push({ who, src: s })); addMsg({ who, imgs: srcs }); }
+  function sendImgs(srcs) {
+    const who = $('who').value;
+    srcs.forEach(s => pending.push({ who, src: s }));
+    addMsg({ who, imgs: srcs });
+  }
   $('addSample').onclick = () => {
     const p = ALL[Math.floor(Math.random() * (ALL.length - 1))], n = 1 + Math.floor(Math.random() * 3), s = Math.floor(Math.random() * 1e6);
     sendImgs(Array.from({ length: n }, (_, i) => draw(p, s + i)));
   };
   $('file').onchange = (e) => { const f = [...e.target.files].slice(0, 8); if (f.length) sendImgs(f.map(x => URL.createObjectURL(x))); e.target.value = ''; };
   function botReply(text, who) {
-    const m = text.match(/@(feedback)?bot\b(.*)$/i); if (!m) return;
-    const q = m[2].trim(), mine = pending.filter(x => x.who === who);
+    const q = text.replace(/^@(feedback)?bot\b/i, '').trim();
+    const mine = pending.filter(x => x.who === who);
+    if (busy.has(who)) return addMsg({ bot: 1, who, text: 'Bot đang xử lý ảnh trước đó, bạn chờ một chút nhé.' });
+    busy.add(who);
     setTimeout(() => {
-      if (!mine.length) return addMsg({ bot: 1, text: 'Chưa thấy ảnh nào của <b>' + esc(who) + '</b>. Gửi ảnh vào nhóm trước rồi gọi <span class="mention">@bot</span> + tên sản phẩm nhé.' });
-      let p = q ? findProd(q) : '';
-      const known = !!p;
-      if (!p) p = 'Chưa rõ';
-      const d = today.getTime();
-      mine.forEach(x => LIB.push({ id: LIB.length + 1e5 + Math.floor(Math.random() * 1e4), prod: p, date: d, sale: who, src: x.src }));
-      pending = pending.filter(x => x.who !== who);
-      renderCats(); if (cur === p) show(p);
-      addMsg({ bot: 1, text: known
-        ? '✅ Đã lưu <b>' + mine.length + ' ảnh</b> vào <b>' + esc(p) + '</b> · ngày ' + fmtD(today) + ' · người gửi ' + esc(who) + '. <a href="#" data-go="' + esc(p) + '">Xem trong sổ</a>'
-        : '⚠️ Chưa nhận ra sản phẩm' + (q ? ' "' + esc(q) + '"' : '') + ' – đã tạm lưu ' + mine.length + ' ảnh vào <b>Chưa rõ</b>. Gõ lại <span class="mention">@bot</span> + tên đúng, VD: <span class="mention">@bot hoa ly</span>.' });
+      try {
+        if (!mine.length) return addMsg({ bot: 1, who, text: 'Chưa có ảnh đang chờ. Gửi ảnh riêng cho bot trước, sau đó gõ tên sản phẩm nhé.' });
+        const p = q ? findProd(q) : '';
+        if (!p) {
+          mine.forEach(x => {
+            if (!x.saved) {
+              x.saved = { id: LIB.length + 1e5 + Math.floor(Math.random() * 1e4), prod: 'Chưa rõ', date: today.getTime(), sale: who, src: x.src };
+              LIB.push(x.saved);
+            }
+          });
+          renderCats(); if (cur) show(cur);
+          return addMsg({ bot: 1, who, text: '⚠️ Chưa nhận ra sản phẩm' + (q ? ' "' + esc(q) + '"' : '') + '. Đã tạm lưu ' + mine.length +
+            ' ảnh vào <b>Chưa rõ</b>, chưa đăng vào nhóm. Gõ tên đúng, VD: <b>hoa ly</b>, để chuyển các ảnh này sang đúng sản phẩm.' });
+        }
+        mine.forEach(x => {
+          if (x.saved) x.saved.prod = p;
+          else LIB.push({ id: LIB.length + 1e5 + Math.floor(Math.random() * 1e4), prod: p, date: today.getTime(), sale: who, src: x.src });
+        });
+        const processed = new Set(mine);
+        pending = pending.filter(x => !processed.has(x));
+        group.push({ prod: p, imgs: mine.map(x => x.src) });
+        renderCats(); if (cur) show(cur);
+        addMsg({ bot: 1, who, text: '✅ Đã lưu <b>' + mine.length + ' ảnh</b> vào <b>' + esc(p) + '</b> · ngày ' +
+          fmtD(today) + '. Đã đăng ảnh kèm tên sản phẩm vào nhóm nội bộ. <a href="#" data-go="' + esc(p) + '">Xem trong sổ</a>' });
+      } finally { busy.delete(who); }
     }, 500);
   }
   function send() {
     const t = $('msg').value.trim(); if (!t) return;
     const who = $('who').value;
-    addMsg({ who, text: esc(t).replace(/@(feedback)?bot\b/i, '<span class="mention">$&</span>') });
+    addMsg({ who, text: esc(t) });
     $('msg').value = ''; botReply(t, who);
   }
   $('send').onclick = send;
   $('msg').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-  $('who').onchange = renderChat;
+  $('who').onchange = () => { $('msg').value = ''; renderChat(); };
   $('zlog').addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); go('tra'); show(a.dataset.go); } });
-  const QUICK = [['Gửi 2 ảnh mẫu rồi gọi bot "hồng sấy"', () => { const s = Date.now() % 1e5; sendImgs([draw('Trái hồng sấy dẻo', s), draw('Trái hồng sấy dẻo', s + 1)]); setTimeout(() => { $('msg').value = '@bot hồng sấy'; send(); }, 400); }],
-    ['Gọi bot với tên viết tắt "ly"', () => { sendImgs([draw('Hoa ly', Date.now() % 1e5)]); setTimeout(() => { $('msg').value = '@bot ly'; send(); }, 400); }],
-    ['Gọi bot khi chưa ghi tên sản phẩm', () => { sendImgs([draw('Cây trầu bà', Date.now() % 1e5)]); setTimeout(() => { $('msg').value = '@bot'; send(); }, 400); }]];
+  const QUICK = [['Gửi 2 ảnh mẫu và tên "hồng sấy"', () => { const s = Date.now() % 1e5; sendImgs([draw('Trái hồng sấy dẻo', s), draw('Trái hồng sấy dẻo', s + 1)]); $('msg').value = 'hồng sấy'; send(); }],
+    ['Gửi ảnh với tên viết tắt "ly"', () => { sendImgs([draw('Hoa ly', Date.now() % 1e5)]); $('msg').value = 'ly'; send(); }],
+    ['Gửi ảnh khi chưa rõ sản phẩm', () => { sendImgs([draw('Cây trầu bà', Date.now() % 1e5)]); $('msg').value = '@bot'; send(); }]];
   $('quick').innerHTML = '<b style="font-size:13px">Thử nhanh:</b>' + QUICK.map((q, i) => '<button data-i="' + i + '">' + esc(q[0]) + '</button>').join('');
   $('quick').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) QUICK[+b.dataset.i][1](); });
-  chat = [{ who: 'Sale Tú', imgs: [draw('Hoa hồng', 11), draw('Hoa hồng', 12)] }, { who: 'Sale Tú', text: '<span class="mention">@bot</span> hoa hồng' },
-    { bot: 1, text: '✅ Đã lưu <b>2 ảnh</b> vào <b>Hoa hồng</b> · ngày ' + fmtD(today) + ' · người gửi Sale Tú.' }];
+  chat = [{ who: 'Sale Tú', imgs: [draw('Hoa hồng', 11), draw('Hoa hồng', 12)] }, { who: 'Sale Tú', text: 'hoa hồng' },
+    { bot: 1, who: 'Sale Tú', text: '✅ Đã lưu <b>2 ảnh</b> vào <b>Hoa hồng</b> và đăng vào nhóm nội bộ · ngày ' + fmtD(today) + '.' }];
+  group = [{ prod: 'Hoa hồng', imgs: [draw('Hoa hồng', 11), draw('Hoa hồng', 12)] }];
   [11, 12].forEach(k => LIB.push({ id: 9e5 + k, prod: 'Hoa hồng', date: today.getTime(), sale: 'Sale Tú', src: draw('Hoa hồng', k) }));
 
   /* ---------- TABS ---------- */
