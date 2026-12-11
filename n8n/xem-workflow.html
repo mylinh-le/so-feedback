@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ Feedback – sơ đồ workflow n8n</title>
+<style>
+  :root{--bg:#f6f7f5;--ink:#1d2421;--mut:#5c6661;--line:#c9d0cc;--card:#fff;--acc:#1f6f54}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:22px 24px 8px;max-width:1200px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  header p{margin:0;color:var(--mut)}
+  header a{color:var(--acc)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;font-size:13px;color:var(--mut)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;max-width:1200px;margin:12px auto 32px;padding:0 24px}
+  .canvas{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;height:560px}
+  svg{display:block}
+  .node rect{stroke-width:1.5;cursor:pointer}
+  .node:hover rect,.node.sel rect{stroke-width:3}
+  .node text{font-size:15px;font-weight:600;pointer-events:none}
+  .node .t{font-size:12px;font-weight:400;fill:#5c6661}
+  .edge{fill:none;stroke:#9aa5a0;stroke-width:1.6}
+  .elabel{font-size:15px;fill:#5c6661}
+  aside{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;height:560px;overflow:auto}
+  aside h2{font-size:16px;margin:0 0 4px}
+  aside .ty{color:var(--mut);font-size:13px;margin-bottom:10px}
+  pre{background:#f1f3f2;border-radius:6px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:0}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}aside{height:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sổ Feedback – bản n8n</h1>
+  <p>Sơ đồ đọc trực tiếp từ file <a href="so-feedback-n8n.json">so-feedback-n8n.json</a>. Bấm vào từng bước để xem nó làm gì. Kéo ngang để xem hết luồng. Hướng dẫn cài: <a href="https://github.com/mylinh-le/so-feedback/tree/main/n8n">README</a>.</p>
+  <div class="legend" id="legend"></div>
+</header>
+<div class="wrap">
+  <div class="canvas" id="canvas"></div>
+  <aside id="info"><h2>Chọn một bước</h2><div class="ty">Bấm vào ô bất kỳ trong sơ đồ.</div></aside>
+</div>
+<script>
+const KIND = {
+  webhook:      {c:'#e8f1fb', s:'#3d7cc9', l:'Nhận tin Zalo'},
+  code:         {c:'#f3ecfb', s:'#7b4fc0', l:'Xử lý (JavaScript)'},
+  switch:       {c:'#fff4e0', s:'#c98a1c', l:'Rẽ nhánh'},
+  if:           {c:'#fff4e0', s:'#c98a1c', l:'Rẽ nhánh'},
+  googleSheets: {c:'#e6f4ea', s:'#2f8a4c', l:'Google Sheets'},
+  googleDrive:  {c:'#e6f4ea', s:'#2f8a4c', l:'Google Drive'},
+  httpRequest:  {c:'#fdecea', s:'#c2493b', l:'Gọi API / tải ảnh'},
+  crypto:       {c:'#eef0f2', s:'#66707a', l:'Tính MD5'}
+};
+const W = 180, H = 56, PAD = 40;
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+fetch('so-feedback-n8n.json').then(r => r.json()).then(draw).catch(e => {
+  document.getElementById('canvas').innerHTML = '<p style="padding:16px">Không đọc được file workflow: ' + esc(e) + '</p>';
+});
+
+function draw(wf){
+  const nodes = wf.nodes.filter(n => !n.type.endsWith('stickyNote'));
+  const note = wf.nodes.find(n => n.type.endsWith('stickyNote'));
+  const xs = nodes.map(n => n.position[0]), ys = nodes.map(n => n.position[1]);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const pos = {};
+  nodes.forEach(n => pos[n.name] = {x: n.position[0] - minX + PAD, y: n.position[1] - minY + PAD, n});
+  const width = Math.max(...xs) - minX + W + PAD * 2, height = Math.max(...ys) - minY + H + PAD * 2;
+
+  const used = new Set(nodes.map(n => n.type.split('.').pop()));
+  const seen = new Set();
+  document.getElementById('legend').innerHTML = [...used].map(k => KIND[k]).filter(k => k && !seen.has(k.l) && seen.add(k.l))
+    .map(k => `<span><i style="background:${k.c};border:1.5px solid ${k.s}"></i>${k.l}</span>`).join('');
+
+  let edges = '';
+  for (const [from, c] of Object.entries(wf.connections)) {
+    const a = pos[from]; if (!a) continue;
+    const outs = c.main || [];
+    outs.forEach((list, oi) => (list || []).forEach(t => {
+      const b = pos[t.node]; if (!b) return;
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mx = (x1 + x2) / 2;
+      edges += `<path class="edge" marker-end="url(#ar)" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+      const t2 = a.n.type.split('.').pop();
+      let lab = '';
+      if (t2 === 'if') lab = oi === 0 ? 'đúng' : 'sai';
+      if (t2 === 'switch') lab = ['ảnh', 'tên SP', 'khác'][oi] || '';
+      if (lab) edges += `<text class="elabel" x="${x2 - 8}" y="${y2 - 8}" text-anchor="end">${lab}</text>`;
+    }));
+  }
+  let boxes = '';
+  for (const p of Object.values(pos)) {
+    const k = KIND[p.n.type.split('.').pop()] || {c:'#eee', s:'#888', l:p.n.type};
+    boxes += `<g class="node" data-name="${esc(p.n.name)}" transform="translate(${p.x},${p.y})">
+      <rect width="${W}" height="${H}" rx="8" fill="${k.c}" stroke="${k.s}"/>
+      <text x="12" y="23">${esc(p.n.name)}</text><text class="t" x="12" y="42">${esc(k.l)}</text></g>`;
+  }
+  document.getElementById('canvas').innerHTML =
+    `<svg width="${Math.round(width*0.62)}" height="${Math.round(height*0.62)}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9aa5a0"/></marker></defs>
+      ${edges}${boxes}</svg>`;
+
+  const info = document.getElementById('info');
+  if (note) info.innerHTML = `<h2>Giới thiệu</h2><pre>${esc(note.parameters.content || '')}</pre>`;
+  document.querySelectorAll('.node').forEach(g => g.addEventListener('click', () => {
+    document.querySelectorAll('.node.sel').forEach(x => x.classList.remove('sel'));
+    g.classList.add('sel');
+    const n = pos[g.dataset.name].n, k = KIND[n.type.split('.').pop()] || {l:n.type};
+    const p = n.parameters || {};
+    const body = p.jsCode ? p.jsCode : JSON.stringify(p, null, 2);
+    info.innerHTML = `<h2>${esc(n.name)}</h2><div class="ty">${esc(k.l)} · <code>${esc(n.type)}</code></div><pre>${esc(body)}</pre>`;
+  }));
+}
+</script>
+</body>
+</html>
