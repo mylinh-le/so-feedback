@@ -61,6 +61,13 @@ Thiết kế ban đầu là sale gửi ảnh vào nhóm rồi `@bot`. Khi test v
 - Không bật chia sẻ "ai có link cũng xem" – ảnh feedback có thể lộ tên, số điện thoại khách.
 - Token bot và khoá webhook để trong Script Properties / biến bí mật của Worker, không nằm trong code.
 
+## Hướng tiếp theo
+
+Bản Apps Script đang chạy ổn. Song song, tôi dựng thêm **bản n8n** cùng ý tưởng (nhận tin Zalo → lưu ảnh lên Drive → ghi chỉ mục → đăng vào nhóm) để so sánh hai cách:
+
+- Apps Script cần cầu nối Worker; n8n nhận webhook trực tiếp và thể hiện luồng xử lý bằng sơ đồ, dễ theo dõi khi sửa.
+- So độ ổn định, công sức bảo trì và chi phí, rồi giữ cách phù hợp hơn cho cửa hàng.
+
 ## Về dữ liệu
 
 Ảnh trong demo là **hình minh họa do máy vẽ** (SVG), không phải ảnh khách thật. Tên thương hiệu đã được thay. Ảnh bạn tự thêm khi thử chỉ nằm trên trình duyệt của bạn, không gửi đi đâu.
