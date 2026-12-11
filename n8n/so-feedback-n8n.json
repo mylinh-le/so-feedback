@@ -1,0 +1,1073 @@
+{
+  "name": "Sổ Feedback – Bot Zalo lưu ảnh (n8n)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zalo-feedback",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "eb6d3e31-dd38-4075-ae17-e5021d4ef799",
+      "name": "Zalo gọi vào",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "2586bf12-c09f-4db3-89b7-c06c7c68f9c0"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== CẤU HÌNH – chỉ cần sửa ở đây =====\nconst CFG = {\n  BOT_TOKEN: 'DIEN_BOT_TOKEN',            // token lấy ở bot.zaloplatforms.com\n  WEBHOOK_SECRET: 'DIEN_CHUOI_BI_MAT',    // chuỗi ngẫu nhiên, trùng với secret_token khi setWebhook\n  SHEET_ID: 'DIEN_ID_GOOGLE_SHEET',       // Google Sheet có 3 tab: SanPham, HangCho, ChiMuc\n  ROOT_FOLDER_ID: 'DIEN_ID_THU_MUC_DRIVE',// thư mục Kho ảnh feedback\n  GROUP_CHAT_ID: '',                      // (tuỳ chọn) nhóm nội bộ để đăng lại ảnh, dạng zgr-...\n  NHAN_VIEN: [],                          // (tuỳ chọn) danh sách Zalo ID được dùng bot; để trống = ai cũng dùng được\n  CHO_PHUT: 30,                           // ảnh gửi trong 30 phút trước lệnh mới được tính\n  TEN_BOT: 'Bot Feedback KH',             // tên hiển thị của bot, để nhận lệnh \"@Bot Feedback KH hoa ly\" trong nhóm\n};\n// ========================================\n\nconst req = $input.first().json;\nconst headers = req.headers || {};\nif ((headers['x-bot-api-secret-token'] || '') !== CFG.WEBHOOK_SECRET) return [];   // chặn request lạ\n\nconst body = req.body || {};\nconst upd = body.result || body;\nconst msg = upd.message || {};\nconst from = msg.from || {};\nconst chat = msg.chat || {};\nif (!from.id || from.is_bot) return [];\n\n// Chống xử lý lặp khi Zalo gửi lại cùng 1 sự kiện (chỉ lưu ở bản chạy thật)\nconst store = $getWorkflowStaticData('global');\nstore.daXuLy = store.daXuLy || [];\nif (msg.message_id) {\n  if (store.daXuLy.includes(msg.message_id)) return [];\n  store.daXuLy.push(msg.message_id);\n  if (store.daXuLy.length > 300) store.daXuLy = store.daXuLy.slice(-300);\n}\n\nconst base = {\n  cfg: CFG,\n  chatId: String(chat.id || ''),\n  laChatRieng: chat.chat_type === 'PRIVATE',\n  fromId: String(from.id),\n  tenSale: from.display_name || '',\n};\n\n// Quyền: danh sách trống = ai cũng dùng được\nif (CFG.NHAN_VIEN.length && !CFG.NHAN_VIEN.map(String).includes(base.fromId)) {\n  if (base.laChatRieng) {\n    return [{ json: { ...base, loai: 'tra_loi',\n      text: 'Bot này chỉ dành cho nhân viên cửa hàng.\\nNếu bạn là nhân viên, gửi mã sau cho quản lý để được cấp quyền:\\n' + base.fromId } }];\n  }\n  return [];\n}\n\n// Tìm link ảnh trong tin (Zalo chưa công bố mẫu gói tin ảnh nên dò mọi trường)\nfunction layAnh(m) {\n  const out = [], BO_QUA = { text: 1, caption: 1, from: 1, chat: 1 };\n  (function quet(v, khoa, sau) {\n    if (!v || sau > 6) return;\n    if (typeof v === 'string') {\n      if (/^https?:\\/\\//.test(v) && /photo|image|img|url|thumb|href|src|attach|media|file/i.test(khoa || '')) out.push(v);\n    } else if (Array.isArray(v)) v.forEach(x => quet(x, khoa, sau + 1));\n    else if (typeof v === 'object') Object.keys(v).forEach(k => { if (!BO_QUA[k]) quet(v[k], k, sau + 1); });\n  })(m, '', 0);\n  return [...new Set(out)];\n}\n\n// Bỏ phần gọi bot \"@bot\", \"/luu\" hoặc \"@<tên bất kỳ>\" ở đầu câu; nhắn riêng thì không cần gọi bot\nfunction layLenh(text) {\n  const t = String(text || '').trim();\n  if (!t) return null;\n  const ten = '@' + String(CFG.TEN_BOT || '').trim().toLowerCase();\n  if (ten.length > 1 && t.toLowerCase().startsWith(ten)) return t.slice(ten.length).trim();\n  const m = t.match(/^(@bot|\\/luu)\\b\\s*/i);\n  if (m) return t.slice(m[0].length).trim();\n  return base.laChatRieng ? t : null;\n}\n\nconst now = $now.setZone('Asia/Ho_Chi_Minh');\nconst items = [];\nconst anh = layAnh(msg);\nanh.forEach(url => items.push({ json: { ...base, loai: 'anh',\n  ts: now.toMillis(), thoiGian: now.toFormat('yyyy-MM-dd HH:mm:ss'), url, chuThich: msg.caption || '' } }));\n\nconst lenh = layLenh(msg.caption || msg.text);\nif (lenh !== null) {\n  if (!lenh || /^(help|hd|huong dan|hướng dẫn)$/i.test(lenh)) {\n    items.push({ json: { ...base, loai: 'tra_loi',\n      text: 'Chuyển tiếp ảnh feedback cho bot rồi gõ tên sản phẩm.\\nVí dụ: hoa ly\\nHoặc gửi ảnh kèm chú thích là tên sản phẩm.' } });\n  } else {\n    items.push({ json: { ...base, loai: 'lenh', tenGo: lenh } });\n  }\n}\nreturn items;\n"
+      },
+      "id": "6081489c-7f22-4332-bb88-6094947c14f1",
+      "name": "Cấu hình & đọc tin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "33e8cce2-5f38-4834-b305-b5fae12c73b8",
+                    "leftValue": "={{ $json.loai }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "anh"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "anh"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "8a2b6412-70ef-4b3c-9f86-efbcc27d4946",
+                    "leftValue": "={{ $json.loai }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "lenh"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lenh"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "031b0254-64ac-498b-bfc0-0d57f0af1ddf",
+                    "leftValue": "={{ $json.loai }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "tra_loi"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "tra_loi"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "95787c8a-cfe5-4359-888e-d0d7e6098cf0",
+      "name": "Phân loại",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HangCho",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ts": "={{ $json.ts }}",
+            "Thời gian": "={{ $json.thoiGian }}",
+            "chat_id": "={{ $json.chatId }}",
+            "from_id": "={{ $json.fromId }}",
+            "Tên sale": "={{ $json.tenSale }}",
+            "URL ảnh": "={{ $json.url }}",
+            "Chú thích": "={{ $json.chuThich }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ts",
+              "displayName": "ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Thời gian",
+              "displayName": "Thời gian",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from_id",
+              "displayName": "from_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tên sale",
+              "displayName": "Tên sale",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL ảnh",
+              "displayName": "URL ảnh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Chú thích",
+              "displayName": "Chú thích",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b040db9e-d871-4d61-bad5-c353f8a562e4",
+      "name": "Ghi hàng chờ",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://bot-api.zaloplatforms.com/bot{{ $('Cấu hình & đọc tin').first().json.cfg.BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chatId, text: $json.text }) }}",
+        "options": {}
+      },
+      "id": "d30a1d5d-b08f-468a-9f24-5e2104cdbb22",
+      "name": "Trả lời nhanh",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        560
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SanPham",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a4483707-c05f-4b7c-bdd6-1a0e0804c26e",
+      "name": "Đọc SanPham",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HangCho",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "167835d3-af96-4a62-a9c4-19e30981b071",
+      "name": "Đọc HangCho",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ChiMuc",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "3c1fa0a2-d9ec-4d19-83fb-83cfe9abd57b",
+      "name": "Đọc ChiMuc",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1080,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const lenh = $('Phân loại').first(1).json;   // lệnh lưu vừa nhận (nhánh 'lenh')\nconst CFG = lenh.cfg;\nconst khongDau = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/đ/g, 'd').replace(/\\s+/g, ' ').trim();\n\n// 1. Đổi tên gõ tự do -> tên chuẩn trong tab SanPham (khớp dài nhất thắng)\nconst sp = $('Đọc SanPham').all().map(i => i.json).filter(r => r['Tên chuẩn']);\nconst q = khongDau(lenh.tenGo);\nlet tot = null, dai = 0;\nfor (const r of sp) {\n  const ds = [r['Tên chuẩn']].concat(String(r['Tên gọi khác'] || '').split(','));\n  for (const ten of ds) {\n    const a = khongDau(ten);\n    if (a && (a === q || q.includes(a)) && a.length > dai) { tot = String(r['Tên chuẩn']); dai = a.length; }\n  }\n}\nlet sanPham = tot, spMoi = false;\nif (!sanPham) {\n  const t = String(lenh.tenGo).replace(/\\s+/g, ' ').trim();\n  sanPham = t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : 'Chưa rõ';\n  spMoi = !!t;\n}\n\n// 2. Ảnh đang chờ của đúng sale này, trong CHO_PHUT phút, chưa có trong ChiMuc\nconst daLuu = new Set($('Đọc ChiMuc').all().map(i => String(i.json['URL gốc'] || '')).filter(Boolean));\nconst md5DaCo = [...new Set($('Đọc ChiMuc').all().map(i => String(i.json['md5'] || '')).filter(Boolean))];\nconst han = Date.now() - CFG.CHO_PHUT * 60000;\nconst cho = $('Đọc HangCho').all().map(i => i.json).filter(r =>\n  String(r['chat_id']) === lenh.chatId && String(r['from_id']) === lenh.fromId &&\n  Number(r['ts']) >= han && r['URL ảnh'] && !daLuu.has(String(r['URL ảnh'])));\nconst urls = [...new Set(cho.map(r => String(r['URL ảnh'])))];\n\nconst chung = { cfg: CFG, chatId: lenh.chatId, fromId: lenh.fromId, tenSale: lenh.tenSale, sanPham, spMoi, md5DaCo };\nif (!urls.length) {\n  return [{ json: { ...chung, coAnh: false,\n    text: 'Chưa thấy ảnh nào của ' + (lenh.tenSale || 'bạn') + ' trong ' + CFG.CHO_PHUT + ' phút qua. Gửi ảnh trước rồi gõ tên sản phẩm nhé.' } }];\n}\nreturn urls.map(url => ({ json: { ...chung, coAnh: true, url } }));\n"
+      },
+      "id": "b8d1db11-eb47-4092-96ec-ae010396406d",
+      "name": "Chuẩn bị lưu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a23eeb70-b05f-4558-ba88-e6736b1bd650",
+              "leftValue": "={{ $json.coAnh }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "daf1e83b-2bc1-4f5f-951d-1d077238553d",
+      "name": "Có ảnh?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://bot-api.zaloplatforms.com/bot{{ $('Cấu hình & đọc tin').first().json.cfg.BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chatId, text: $json.text }) }}",
+        "options": {}
+      },
+      "id": "e250b3c3-eb3b-4116-a65a-e6e5cf27ae0c",
+      "name": "Báo chưa có ảnh",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1700,
+        480
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "28884088-b12f-44f5-a9c6-5b5600d9f033",
+      "name": "Tải ảnh",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1700,
+        220
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "MD5",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "dataPropertyName": "md5"
+      },
+      "id": "24af7009-4ac7-44d6-9fba-5f597710f598",
+      "name": "Tính MD5",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        220
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ghép kết quả tải ảnh + MD5 với thông tin gốc (cùng thứ tự), đánh dấu ảnh trùng / lỗi\nconst goc = $('Có ảnh?').all(0);\nconst tai = $('Tải ảnh').all();\nconst daCo = new Set(goc.length ? goc[0].json.md5DaCo : []);\nconst out = [];\n$input.all().forEach((it, i) => {\n  const g = goc[i].json;\n  const md5 = it.json.md5 || '';\n  const loi = !!(it.json.error || tai[i]?.json?.error || !md5);\n  const trung = !loi && daCo.has(md5);\n  if (!loi && !trung) daCo.add(md5);          // 2 ảnh giống nhau trong cùng 1 lần gửi\n  const now = $now.setZone('Asia/Ho_Chi_Minh');\n  const mime = tai[i]?.binary?.data?.mimeType || 'image/jpeg';\n  const ext = (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');\n  const { md5DaCo, ...giu } = g;\n  out.push({\n    json: { ...giu, md5, loi, trung, ngay: now.toFormat('yyyy-MM-dd HH:mm:ss'),\n      tenFile: g.sanPham.replace(/[\\/\\\\]/g, '-') + '__' + now.toFormat('yyyyMMdd-HHmmss') + '-' + md5.slice(0, 6) + '.' + ext },\n    binary: tai[i]?.binary,\n  });\n});\nreturn out;\n"
+      },
+      "id": "1916f14d-2c5c-438b-b9f6-929f0f7a47f7",
+      "name": "Gắn cờ trùng",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "8e7518ef-3e4f-453d-9056-b50aea8bea4a",
+              "leftValue": "={{ $json.loi }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "7d1847bd-5c18-4d4d-9410-b731d0289bb9",
+              "leftValue": "={{ $json.trung }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bb76291f-ea0c-4393-a815-90aaa76404f4",
+      "name": "Ảnh mới?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.tenFile }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.ROOT_FOLDER_ID }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "1627ed00-7893-4562-83a7-5c1d3299004b",
+      "name": "Lưu vào Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2540,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ghép id file Drive vừa tải lên với thông tin ảnh (cùng thứ tự)\nconst goc = $('Ảnh mới?').all(0);\nreturn $input.all().map((it, i) => {\n  const g = goc[i].json;\n  return { json: { ...g, fileId: it.json.id,\n    thumb: 'https://drive.google.com/thumbnail?id=' + it.json.id + '&sz=w400' } };\n});\n"
+      },
+      "id": "679f1148-8b25-4622-901a-372d914308c8",
+      "name": "Dòng chỉ mục",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ChiMuc",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fileId": "={{ $json.fileId }}",
+            "Sản phẩm": "={{ $json.sanPham }}",
+            "Ngày": "={{ $json.ngay }}",
+            "Sale": "={{ $json.tenSale }}",
+            "Nguồn": "Zalo (n8n)",
+            "md5": "={{ $json.md5 }}",
+            "Tên file": "={{ $json.tenFile }}",
+            "Thumbnail": "={{ $json.thumb }}",
+            "URL gốc": "={{ $json.url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fileId",
+              "displayName": "fileId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sản phẩm",
+              "displayName": "Sản phẩm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Ngày",
+              "displayName": "Ngày",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sale",
+              "displayName": "Sale",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nguồn",
+              "displayName": "Nguồn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "md5",
+              "displayName": "md5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tên file",
+              "displayName": "Tên file",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Thumbnail",
+              "displayName": "Thumbnail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL gốc",
+              "displayName": "URL gốc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6dbbc8e8-0f22-47e6-a841-9443d7166fdf",
+      "name": "Ghi ChiMuc",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2980,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "68887db9-f8b4-4e6a-86a7-a58620426ad2",
+              "leftValue": "={{ $('Cấu hình & đọc tin').first().json.cfg.GROUP_CHAT_ID }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8bc9b8ba-6b25-4652-bd0f-443f0f91fb8f",
+      "name": "Có nhóm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://bot-api.zaloplatforms.com/bot{{ $('Cấu hình & đọc tin').first().json.cfg.BOT_TOKEN }}/sendPhoto",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('Cấu hình & đọc tin').first().json.cfg.GROUP_CHAT_ID, photo: $('Dòng chỉ mục').item.json.url, caption: $('Dòng chỉ mục').item.json.sanPham }) }}",
+        "options": {}
+      },
+      "id": "2a3bf8f6-17ec-41a1-8006-7cd87e0a3d88",
+      "name": "Đăng vào nhóm",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3420,
+        60
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ds = $input.all().map(i => i.json);\nconst g = ds[0];\nconst moi = ds.filter(x => !x.loi && !x.trung).length;\nconst trung = ds.filter(x => x.trung).length;\nconst loi = ds.filter(x => x.loi).length;\nlet text = moi ? '✅ Đã lưu ' + moi + ' ảnh – ' + g.sanPham : 'Không có ảnh mới để lưu – ' + g.sanPham;\nif (g.spMoi && moi) text += '\\n🆕 Sản phẩm mới, đã thêm vào danh sách (chờ duyệt)';\nif (trung) text += '\\n↺ Bỏ qua ' + trung + ' ảnh trùng (đã có trong kho)';\nif (loi) text += '\\n⚠️ ' + loi + ' ảnh tải lỗi, gửi lại giúp mình';\nif (moi && g.cfg.GROUP_CHAT_ID && g.chatId !== g.cfg.GROUP_CHAT_ID) text += '\\n📢 Đã đăng ảnh vào nhóm';\nconst now = $now.setZone('Asia/Ho_Chi_Minh').toFormat('dd/MM/yyyy HH:mm');\nreturn [{ json: { chatId: g.chatId, text, themSanPham: !!(g.spMoi && moi),\n  sanPham: g.sanPham, ghiChu: 'Chờ duyệt – ' + (g.tenSale || '') + ' thêm ' + now } }];\n"
+      },
+      "id": "9b143131-cc11-4e7b-918c-dec8da7c8cb2",
+      "name": "Tổng kết",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://bot-api.zaloplatforms.com/bot{{ $('Cấu hình & đọc tin').first().json.cfg.BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chatId, text: $json.text }) }}",
+        "options": {}
+      },
+      "id": "a08da6b4-5ef9-4a6e-8986-651af21de32c",
+      "name": "Trả lời sale",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2540,
+        380
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1a9bc44-83b1-4f65-a80c-e0437ca8835b",
+              "leftValue": "={{ $json.themSanPham }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb207bbc-7e79-4de3-98fb-28a795224ea5",
+      "name": "Sản phẩm mới?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Cấu hình & đọc tin').first().json.cfg.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SanPham",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tên chuẩn": "={{ $json.sanPham }}",
+            "Tên gọi khác": "",
+            "Ghi chú": "={{ $json.ghiChu }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Tên chuẩn",
+              "displayName": "Tên chuẩn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tên gọi khác",
+              "displayName": "Tên gọi khác",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Ghi chú",
+              "displayName": "Ghi chú",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "27dc31a5-3660-4944-82f9-75f617067733",
+      "name": "Thêm vào SanPham",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2760,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Bot Sổ Feedback (n8n)\n1. Sửa cấu hình ở node \"Cấu hình & đọc tin\"\n2. Chọn tài khoản Google cho các node Sheets & Drive\n3. Bật workflow (Active) rồi gọi setWebhook – xem README",
+        "height": 160,
+        "width": 420
+      },
+      "id": "e7b47ff4-678e-421e-b90d-8f69a1f0f545",
+      "name": "Ghi chú 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "Zalo gọi vào": {
+      "main": [
+        [
+          {
+            "node": "Cấu hình & đọc tin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cấu hình & đọc tin": {
+      "main": [
+        [
+          {
+            "node": "Phân loại",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phân loại": {
+      "main": [
+        [
+          {
+            "node": "Ghi hàng chờ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Đọc SanPham",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Trả lời nhanh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc SanPham": {
+      "main": [
+        [
+          {
+            "node": "Đọc HangCho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc HangCho": {
+      "main": [
+        [
+          {
+            "node": "Đọc ChiMuc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc ChiMuc": {
+      "main": [
+        [
+          {
+            "node": "Chuẩn bị lưu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuẩn bị lưu": {
+      "main": [
+        [
+          {
+            "node": "Có ảnh?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Có ảnh?": {
+      "main": [
+        [
+          {
+            "node": "Tải ảnh",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Báo chưa có ảnh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tải ảnh": {
+      "main": [
+        [
+          {
+            "node": "Tính MD5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tính MD5": {
+      "main": [
+        [
+          {
+            "node": "Gắn cờ trùng",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gắn cờ trùng": {
+      "main": [
+        [
+          {
+            "node": "Ảnh mới?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tổng kết",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ảnh mới?": {
+      "main": [
+        [
+          {
+            "node": "Lưu vào Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Lưu vào Drive": {
+      "main": [
+        [
+          {
+            "node": "Dòng chỉ mục",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dòng chỉ mục": {
+      "main": [
+        [
+          {
+            "node": "Ghi ChiMuc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ghi ChiMuc": {
+      "main": [
+        [
+          {
+            "node": "Có nhóm?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Có nhóm?": {
+      "main": [
+        [
+          {
+            "node": "Đăng vào nhóm",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Tổng kết": {
+      "main": [
+        [
+          {
+            "node": "Trả lời sale",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sản phẩm mới?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sản phẩm mới?": {
+      "main": [
+        [
+          {
+            "node": "Thêm vào SanPham",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "pinData": {},
+  "active": false
+}
