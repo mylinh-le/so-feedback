@@ -75,10 +75,12 @@ Thiết kế ban đầu là sale gửi ảnh vào nhóm rồi `@bot`. Khi test v
 
 ## Hướng tiếp theo
 
-Bản Apps Script đang chạy ổn. Song song, tôi dựng thêm **bản n8n** cùng ý tưởng (nhận tin Zalo → lưu ảnh lên Drive → ghi chỉ mục → đăng vào nhóm) để so sánh hai cách:
+Bản Apps Script đang chạy ổn. Song song, tôi dựng thêm [**bản n8n**](n8n/) cùng ý tưởng (nhận tin Zalo → lưu ảnh lên Drive → ghi chỉ mục → đăng vào nhóm) để so sánh hai cách:
 
 - Apps Script cần cầu nối Worker; n8n nhận webhook trực tiếp và thể hiện luồng xử lý bằng sơ đồ, dễ theo dõi khi sửa.
 - So độ ổn định, công sức bảo trì và chi phí, rồi giữ cách phù hợp hơn cho cửa hàng.
+
+Xem sơ đồ workflow n8n (bấm từng bước để xem code): [xem-workflow.html](https://mylinh-le.github.io/so-feedback/n8n/xem-workflow.html)
 
 ## Về dữ liệu
 
