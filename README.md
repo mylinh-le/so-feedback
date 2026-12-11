@@ -42,7 +42,7 @@ Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedba
 ## Quyền sử dụng bot
 
 - Danh sách nhân viên nằm ở tab **NhanVien** (cột A là Zalo ID).
-- **Danh sách trống → ai cũng dùng được.** Đây là chế độ hiện tại, để mở cho mọi người test.
+- **Danh sách trống → ai cũng dùng được.** Chế độ này chỉ dùng khi cài đặt và chạy thử.
 - **Có ít nhất 1 mã → chỉ người trong danh sách dùng được.** Người lạ nhắn bot sẽ nhận lời nhắn kèm mã Zalo ID của họ để gửi quản lý xin quyền. Ảnh của họ không được lưu, không được đăng vào nhóm.
 - Bật/tắt giới hạn chỉ bằng cách điền hoặc xoá mã trong Sheet, không cần sửa code.
 
