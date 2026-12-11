@@ -2,7 +2,19 @@
 
 Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedback khách gửi về một chỗ, gắn đúng sản phẩm và ngày, để ai cũng tìm lại và tải về trong vài giây (gửi cho khách mới, đăng bài, đối chiếu chất lượng).
 
-**▶ Xem demo:** link ở mục *About* bên phải.
+**▶ [Mở bản demo](https://mylinh-le.github.io/so-feedback/)** · Không cần đăng nhập, dùng ảnh minh họa.
+
+## Vai trò của tôi
+
+- Phân tích nhu cầu tra cứu ảnh của đội sale, thiết kế và chuẩn hóa quy trình từ nhận ảnh đến lưu trữ và sử dụng lại.
+- Xác định điểm nghẽn khi thử với Zalo thật và điều chỉnh luồng: sale gửi riêng cho bot, bot lưu kho rồi đăng vào nhóm nội bộ.
+- Xác định yêu cầu, thiết kế cách dùng cho sale, kiểm thử và triển khai; phát triển mã nguồn với sự hỗ trợ của trợ lý AI (Claude).
+
+## Thử trong 2 phút
+
+1. Ở **Tra feedback**, tìm `hồng sấy` để xem ảnh theo sản phẩm và ngày; bấm một ảnh để xem lớn.
+2. Mở **Gửi ảnh cho bot**, chọn nút thử nhanh gửi hai ảnh mẫu và tên sản phẩm. Xem xác nhận của bot và ảnh được đăng vào nhóm nội bộ.
+3. Bấm **Xem trong sổ** để kiểm tra ảnh vừa lưu; có thể tải từng ảnh hoặc cả bộ `.zip`. Thao tác trong demo chỉ có hiệu lực trong phiên trình duyệt, không gửi tới Zalo hoặc Drive thật.
 
 ![Tra feedback](anh/tra-feedback.png)
 
@@ -14,7 +26,7 @@ Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedba
 4. Ảnh nằm trong kho chung. Chỉ mục ghi ngày, người gửi và sản phẩm.
 5. Cả đội vào web **Tra feedback**: chọn sản phẩm, xem ảnh theo ngày, tải từng ảnh hoặc cả bộ `.zip`.
 
-![Nhóm nội bộ và bot (mô phỏng)](anh/bot-zalo.png)
+> Ảnh chụp giao diện tra cứu ở trên dùng dữ liệu minh họa. Luồng bot hiện tại có thể xem trực tiếp trong bản demo.
 
 ## Bản demo có gì
 
@@ -22,12 +34,12 @@ Công cụ nội bộ cho đội sale của một nhà vườn: gom ảnh feedba
   - Danh mục Hoa / Trái / Cây / Khác, có số ảnh của từng sản phẩm.
   - Tìm gần đúng, VD "hồng sấy" ra *Trái hồng sấy dẻo*.
   - Ảnh xếp theo ngày, có xem lớn, tải từng ảnh và tải cả bộ `.zip`.
-- **Nhóm nội bộ – gọi bot lưu ảnh (mô phỏng):**
-  - Chọn vai sale, gửi ảnh mẫu hoặc ảnh từ máy, rồi gọi `@bot`.
+- **Gửi ảnh cho bot (mô phỏng):**
+  - Chọn vai sale, gửi riêng ảnh mẫu hoặc ảnh từ máy cho bot, rồi gõ tên sản phẩm; không cần `@bot`. Bot xác nhận và đăng ảnh kèm tên sản phẩm vào nhóm chung.
   - Bot nhận tên viết tắt ("ly" → Hoa ly).
-  - Không nhận ra sản phẩm thì bot tạm lưu vào *Chưa rõ* và nhắc gõ lại.
+  - Trong demo, nếu chưa nhận ra sản phẩm thì ảnh tạm nằm ở *Chưa rõ*, chờ nhập lại tên. Bản bot chạy thử xử lý tên lạ theo luồng chờ quản lý duyệt ở mục Trạng thái.
   - Ảnh vừa lưu hiện ngay trong sổ.
-- **Cách hoạt động:** sơ đồ luồng, phần đã chạy và phần đang dựng.
+- **Cách hoạt động:** sơ đồ luồng, phần đã vận hành và phần bot đã chạy thử.
 
 ## Trạng thái
 
@@ -76,4 +88,3 @@ Bản Apps Script đang chạy ổn. Song song, tôi dựng thêm **bản n8n** 
 
 - Bản gốc chạy bằng Google Apps Script (web app), dùng Google Drive và Google Sheets.
 - Bản demo là một file `index.html` thuần (HTML/CSS/JS), dùng JSZip để nén ảnh.
-- Code được viết cùng trợ lý AI (Claude). Tôi xác định quy trình và yêu cầu, thiết kế cách dùng cho sale, kiểm thử và triển khai.
